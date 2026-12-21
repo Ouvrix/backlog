@@ -87,6 +87,7 @@ import { isAmbiguousIdError, RecordRefusedError } from "../utils/entity-id.ts";
 import { findBacklogRoot } from "../utils/find-backlog-root.ts";
 import { normalizeStringList, parseDelimitedStringList } from "../utils/list-values.ts";
 import { createMilestoneFilterValueResolver } from "../utils/milestone-filter.ts";
+import { trustedStatusCommand } from "../utils/ouvrix-trust.ts";
 import {
 	generateNextId as generateNextPrefixedId,
 	generateNextSubtaskId,
@@ -3594,7 +3595,8 @@ export class Core {
 		const config = await this.fs.loadConfig();
 
 		// Per-task callback takes precedence over global config
-		const callbackCommand = task.onStatusChange ?? config?.onStatusChange;
+		// Ouvrix fork: task files never carry commands; the config command needs OUVRIX_BACKLOG_TRUST_REPO_COMMANDS=1.
+		const callbackCommand = trustedStatusCommand(config?.onStatusChange);
 		if (!callbackCommand) {
 			return;
 		}
@@ -5466,6 +5468,10 @@ export class Core {
 
 	async saveAsset(input: AssetSaveInput, autoCommit?: boolean): Promise<SavedAsset> {
 		const assetsDir = join(this.fs.backlogDir, "assets");
+		// Ouvrix fork: an assets folder that is a symbolic link would send uploads outside the project.
+		if ((await lstat(assetsDir).catch(() => null))?.isSymbolicLink()) {
+			throw new RecordRefusedError("The assets folder is a symbolic link; refusing to write through it.");
+		}
 		const commit = await this.shouldAutoCommit(autoCommit);
 		const saved = await writeAssetToDirectory(assetsDir, input);
 		if (commit && !saved.deduplicated) {

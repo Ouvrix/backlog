@@ -191,6 +191,7 @@ import {
 	selectListWindow,
 } from "./utils/list-window.ts";
 import { resolveMilestoneInputForStorage } from "./utils/milestone-storage.ts";
+import { trustedConfigHostname } from "./utils/ouvrix-trust.ts";
 import {
 	DRAFT_PREFIX,
 	getTaskPrefixError,
@@ -5763,7 +5764,7 @@ const browserCmd = program
 			const core = server.standaloneProject?.core;
 			const config = await core?.filesystem.loadConfig();
 			const defaultPort = config?.defaultPort ?? 6420;
-			const host = await resolveBrowserHost(options.host ?? config?.browserHostname);
+			const host = await resolveBrowserHost(options.host ?? trustedConfigHostname(config?.browserHostname));
 
 			let port = Number.parseInt(options.port || defaultPort.toString(), 10);
 			if (Number.isNaN(port) || port < 1 || port > 65535) {

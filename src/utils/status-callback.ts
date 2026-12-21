@@ -17,6 +17,20 @@ export interface StatusCallbackResult {
 }
 
 /**
+ * Ouvrix fork: the command gets a small environment, not the person's whole one, so it cannot read
+ * tokens and keys that other tools left in the environment.
+ */
+const SAFE_ENV_NAMES = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "TMPDIR", "TERM", "SYSTEMROOT"];
+export function statusCallbackBaseEnv(source: Readonly<Record<string, string | undefined>> = process.env) {
+	const env: Record<string, string> = {};
+	for (const name of SAFE_ENV_NAMES) {
+		const value = source[name];
+		if (value !== undefined) env[name] = value;
+	}
+	return env;
+}
+
+/**
  * Executes a status change callback command with variable injection.
  * Variables are passed as environment variables to the shell command.
  *
@@ -32,7 +46,7 @@ export async function executeStatusCallback(options: StatusCallbackOptions): Pro
 
 	try {
 		const env = {
-			...process.env,
+			...statusCallbackBaseEnv(),
 			TASK_ID: taskId,
 			OLD_STATUS: oldStatus,
 			NEW_STATUS: newStatus,

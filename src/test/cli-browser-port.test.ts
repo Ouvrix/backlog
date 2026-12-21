@@ -138,7 +138,7 @@ describe("browser command port selection", () => {
 			],
 			{
 				cwd: TEST_DIR,
-				env: { ...process.env, NO_COLOR: "1" },
+				env: { ...process.env, NO_COLOR: "1", OUVRIX_BACKLOG_TRUST_REPO_COMMANDS: "1" },
 				stdio: ["ignore", "pipe", "pipe"],
 			},
 		);

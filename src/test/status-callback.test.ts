@@ -98,9 +98,12 @@ describe("Status Change Callbacks", () => {
 			callbackOutputPath = callbackOutputFile.replace(/\\/g, "/");
 
 			core = new Core(testDir);
+			// Ouvrix fork: the config command runs only when the person opts in (see ouvrix-security-fixes.test.ts).
+			process.env.OUVRIX_BACKLOG_TRUST_REPO_COMMANDS = "1";
 		});
 
 		afterEach(async () => {
+			delete process.env.OUVRIX_BACKLOG_TRUST_REPO_COMMANDS;
 			await rm(testDir, { recursive: true, force: true });
 		});
 
@@ -140,7 +143,7 @@ onStatusChange: 'echo "$TASK_ID:$OLD_STATUS->$NEW_STATUS" > "${callbackOutputPat
 			expect(output.trim()).toBe(`${task.id}:To Do->In Progress`);
 		});
 
-		test("per-task callback overrides global callback", async () => {
+		test("a per-task callback in the task file is ignored; the global one runs (Ouvrix fork)", async () => {
 			// Create config with global onStatusChange
 			const configContent = `projectName: Test
 statuses:
@@ -174,7 +177,7 @@ onStatusChange: 'echo "per-task:$NEW_STATUS" > "${callbackOutputPath}"'
 
 			// Check per-task callback was executed (not global)
 			const output = await Bun.file(callbackOutputFile).text();
-			expect(output.trim()).toBe("per-task:Done");
+			expect(output.trim()).toBe("global");
 		});
 
 		test("no callback when status unchanged", async () => {

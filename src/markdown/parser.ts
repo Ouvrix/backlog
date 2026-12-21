@@ -177,7 +177,8 @@ export function parseTask(content: string): Task {
 		priority,
 		type: frontmatter.type ? String(frontmatter.type) : undefined,
 		ordinal: frontmatter.ordinal !== undefined ? Number(frontmatter.ordinal) : undefined,
-		onStatusChange: frontmatter.onStatusChange ? String(frontmatter.onStatusChange) : undefined,
+		// Ouvrix fork: a task file never carries a command. onStatusChange in front matter is ignored.
+		onStatusChange: undefined,
 		workflowHistory: readWorkflowHistory(frontmatter.workflow_history),
 	};
 }

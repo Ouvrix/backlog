@@ -305,9 +305,11 @@ describe.skipIf(isWindows)("Opening a file in the editor", () => {
 		const config = await filesystem.loadConfig();
 		if (!config) throw new Error("The test project has no configuration.");
 		await filesystem.saveConfig({ ...config, defaultEditor: editor.command });
+		process.env.OUVRIX_BACKLOG_TRUST_REPO_COMMANDS = "1"; // Ouvrix fork: a config editor runs only on opt-in
 		await startServer();
 
 		const { status, body } = await openInEditor("src/app.ts");
+		delete process.env.OUVRIX_BACKLOG_TRUST_REPO_COMMANDS;
 		expect(status).toBe(422);
 		expect(body.error).toBe(
 			"nano runs in a terminal, so the browser cannot open it. It is set by defaultEditor in the Backlog.md configuration.",

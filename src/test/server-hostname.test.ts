@@ -190,6 +190,7 @@ describe("BacklogServer loopback binding", () => {
 		const config = await filesystem.loadConfig();
 		if (!config) throw new Error("Missing fixture config");
 		await filesystem.saveConfig({ ...config, browserHostname: "0.0.0.0" });
+		process.env.OUVRIX_BACKLOG_TRUST_REPO_COMMANDS = "1"; // Ouvrix fork: a config host opens the network only on opt-in
 		const warnings: string[] = [];
 		const warnSpy = spyOn(console, "warn").mockImplementation((message) => warnings.push(String(message)));
 		const originalServe = Bun.serve;
@@ -210,6 +211,7 @@ describe("BacklogServer loopback binding", () => {
 			expect(await requestWithHost(port, "/api/config", `localhost:${port}`)).toBe(200);
 			expect(await requestWithHost(port, "/api/config", `attacker.example:${port}`)).toBe(403);
 		} finally {
+			delete process.env.OUVRIX_BACKLOG_TRUST_REPO_COMMANDS;
 			serveSpy.mockRestore();
 			warnSpy.mockRestore();
 		}

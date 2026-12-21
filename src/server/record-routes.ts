@@ -1,3 +1,4 @@
+import { realpath, stat } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { ASSET_MIME_TYPES } from "../core/assets.ts";
 import {
@@ -44,15 +45,22 @@ export async function serveBacklogAsset(core: Core, basePath: string, req: Reque
 		const filePath = resolve(assetsRoot, ...relPath.split("/"));
 		if (!isWithin(assetsRoot, filePath)) return new Response("Not Found", { status: 404 });
 
-		const file = Bun.file(filePath);
+		// Ouvrix fork: follow symbolic links before serving, so a link in assets/ cannot lead outside it.
+		const realFilePath = await realpath(filePath).catch(() => null);
+		const realAssetsRoot = await realpath(assetsRoot).catch(() => null);
+		if (!realFilePath || !realAssetsRoot || !isWithin(realAssetsRoot, realFilePath))
+			return new Response("Not Found", { status: 404 });
+		if (!(await stat(realFilePath)).isFile()) return new Response("Not Found", { status: 404 });
+
+		const file = Bun.file(realFilePath);
 		if (!(await file.exists())) return new Response("Not Found", { status: 404 });
 
 		const ext = (filePath.match(/\.([^./\\]+)$/) || [])[1]?.toLowerCase() || "";
 		const mime = SERVED_ASSET_MIMES[ext] ?? "application/octet-stream";
-		const headers = new Headers({ "Content-Type": mime });
+		// Ouvrix fork: nosniff on every asset, so a browser never reads an image or text file as a script.
+		const headers = new Headers({ "Content-Type": mime, "X-Content-Type-Options": "nosniff" });
 		if (ext === "svg") {
 			headers.set("Content-Security-Policy", "sandbox");
-			headers.set("X-Content-Type-Options", "nosniff");
 		}
 		return new Response(file, { headers });
 	} catch (error) {

@@ -2,6 +2,7 @@ import { writeSync } from "node:fs";
 import { platform } from "node:os";
 import { basename, isAbsolute } from "node:path";
 import type { BacklogConfig } from "../types/index.ts";
+import { trustedConfigEditor } from "./ouvrix-trust.ts";
 
 export interface EditorScreen {
 	program: {
@@ -86,8 +87,9 @@ export function resolveEditor(config?: BacklogConfig | null): { command: string;
 	}
 
 	// Then check config
-	if (config?.defaultEditor) {
-		return { command: config.defaultEditor, source: "defaultEditor" };
+	const configEditor = trustedConfigEditor(config?.defaultEditor);
+	if (configEditor) {
+		return { command: configEditor, source: "defaultEditor" };
 	}
 
 	// Finally use platform default

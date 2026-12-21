@@ -29,6 +29,7 @@ import {
 } from "../utils/browser-host.ts";
 import { launchBrowser } from "../utils/browser-launch.ts";
 import { isAmbiguousIdError } from "../utils/entity-id.ts";
+import { trustedConfigHostname } from "../utils/ouvrix-trust.ts";
 import { getVersion } from "../utils/version.ts";
 import indexHtml from "../web/index.html";
 import { type BrowserWorkspace, projectIdFromPath, workspacePageAddresses } from "../web/lib/workspace.ts";
@@ -578,7 +579,8 @@ export class BacklogServer {
 
 		// Use config default port if no port specified
 		const finalPort = port ?? config?.defaultPort ?? 6420;
-		const { hostname, address } = resolvedHost ?? (await resolveBrowserHost(config?.browserHostname));
+		const { hostname, address } =
+			resolvedHost ?? (await resolveBrowserHost(trustedConfigHostname(config?.browserHostname)));
 		// A browser sends the name it used to reach this server in the Host header. Another website
 		// can point its own name at this machine, so only these names are trusted: the selected host,
 		// the address it resolved to, and the loopback names. The port is not compared, so a
